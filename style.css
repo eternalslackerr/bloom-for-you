@@ -8,10 +8,6 @@ body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-seri
 #dust{pointer-events:none}
 #rose{touch-action:pan-y;cursor:grab}
 #rose:active{cursor:grabbing}
-.dedication{position:absolute;z-index:2;top:clamp(17px,4.4vh,40px);left:0;right:0;text-align:center;color:#d9aab7;font-size:clamp(15px,3.8vw,22px);font-weight:400;letter-spacing:.025em;pointer-events:none;text-shadow:0 0 15px #f4a1ad55;opacity:0;animation:arrive 1.2s .15s forwards}
-@keyframes arrive{to{opacity:.82}}
-.caret{display:inline-block;width:1px;height:1em;background:#d9aab7;vertical-align:-.12em;margin-left:4px;animation:blink 1.1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
 .terminal{height:clamp(120px,24.5dvh,230px);background:#121017;border-top:1px solid #ffffff0a;flex:none;padding-bottom: max(env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px));overflow:hidden}
 .terminal-bar{height:32px;display:flex;align-items:center;gap:12px;padding:0 15px;color:#625b66;font:11px ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
 .lights{display:flex;gap:6px;align-items:center}.lights i{width:7px;height:7px;border-radius:50%;background:#e56a63}.lights i:nth-child(2){background:#e7ad48}.lights i:nth-child(3){background:#47b47a}
@@ -20,7 +16,6 @@ body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-seri
 .restart{position:absolute;bottom:15px;right:15px;width:36px;height:36px;border:1px solid #d88a9d39;color:#d8a1b0;background:#1b0f1a86;border-radius:50%;font-size:22px;line-height:1;z-index:3;opacity:.5;transition:opacity .2s;cursor:pointer}
 .restart:hover,.restart:focus-visible{opacity:1}.restart:focus-visible{outline:2px solid #d8a1b0;outline-offset:3px}
 #error{position:absolute;inset:40% 15% auto;text-align:center;color:#ed9cae}
-@media(min-width:650px){.gift{max-width:530px;margin:auto;border-left:1px solid #ffffff0c;border-right:1px solid #ffffff0c}.dedication{font-size:20px}.code-window{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.dedication{animation:none;opacity:1}.caret{animation:none;opacity:0}}
+@media(min-width:650px){.gift{max-width:530px;margin:auto;border-left:1px solid #ffffff0c;border-right:1px solid #ffffff0c}.code-window{font-size:12px}}
 .code-window{height:calc(100% - 32px)}
 .gift{padding-top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}

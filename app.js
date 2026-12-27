@@ -10,10 +10,11 @@ const dust = document.querySelector('#dust');
 const ctx = canvas.getContext('2d');
 const dc = dust.getContext('2d');
 const code = document.querySelector('#code');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
 const name = (params.get('name') || '').trim().slice(0,40);
-document.querySelector('#dedication').textContent = name ? name + ', для тебя:' : 'для тебя:';
+// The scene intentionally has no heading. Preserve optional personalization in the terminal.
+document.querySelector('.dedication')?.remove();
+if(name) document.querySelector('.terminal-bar > span').textContent = 'bloom.py — '+name;
 
 const source = [
 'import math', 'from rose import Petal, Screen', '',
@@ -40,7 +41,7 @@ const source = [
 '            screen.put(x, y, glyph(c))',
 '    screen.glow(radius=9, strength=0.55)',
 '', 'def main():',
-'    screen = Screen(title="для тебя:")',
+'    screen = Screen(title='+JSON.stringify(name || 'bloom')+')',
 '    while screen.open:',
 '        t = screen.time()',
 '        render(screen, t)',
@@ -60,10 +61,10 @@ function highlight(el, line) {
  }
  el.append(document.createTextNode(line.slice(at)));
 }
-let start=performance.now(), previousCode=-1, dims={w:1,h:1,dpr:1};
+let elapsed=0, lastFrame=null, previousCode=-1, dims={w:1,h:1,dpr:1};
 function updateCode(t){
  const loop=t%24;
- const progress=reduce?source.join('\n').length:Math.floor(loop*65);
+ const progress=Math.floor(loop*65);
  if(progress===previousCode)return;
  previousCode=progress;
  let current=0, lines=[];
@@ -163,7 +164,7 @@ function init(){
  const key=new THREE.DirectionalLight(0xffe8dd,2.4);key.position.set(-3,4,5);world.add(key);
  const fill=new THREE.DirectionalLight(0xff353e,.7);fill.position.set(4,-2,2);world.add(fill);
 }
-const particles=Array.from({length:26},(_,i)=>({x:Math.random(),y:Math.random(),size:Math.random()*2.2+.65,speed:Math.random()*.018+.007,phase:Math.random()*TAU}));
+const particles=Array.from({length:38},()=>({x:Math.random(),y:Math.random(),size:Math.random()*2.7+.85,speed:Math.random()*.038+.017,drift:(Math.random()-.5)*.021,phase:Math.random()*TAU}));
 function resize(){
  let rect=sceneEl.getBoundingClientRect();
  const w=Math.max(1,rect.width),h=Math.max(1,rect.height),dpr=Math.min(devicePixelRatio||1,2);
@@ -174,10 +175,11 @@ function resize(){
 function drawDust(t){
  const {w,h}=dims;dc.clearRect(0,0,w,h);
  for(const p of particles){
-  const x=(p.x*w+Math.sin(t*.25+p.phase)*18+w)%w, y=((p.y-t*p.speed)%1+1)%1*h;
-  const r=p.size*(.8+.3*Math.sin(t+p.phase));
+  const wrap=v=>((v%1)+1)%1;
+  const x=wrap(p.x+t*p.drift+Math.sin(t*.48+p.phase)*.055)*w, y=wrap(p.y-t*p.speed)*h;
+  const r=p.size*(.88+.24*Math.sin(t*1.35+p.phase));
   const g=dc.createRadialGradient(x,y,0,x,y,r*3.2);
-  g.addColorStop(0,'rgba(249,117,131,.58)');g.addColorStop(.33,'rgba(211,61,83,.26)');g.addColorStop(1,'rgba(211,61,83,0)');
+  g.addColorStop(0,'rgba(255,154,166,.9)');g.addColorStop(.24,'rgba(242,79,103,.55)');g.addColorStop(.55,'rgba(211,61,83,.18)');g.addColorStop(1,'rgba(211,61,83,0)');
   dc.fillStyle=g;dc.fillRect(x-r*3.2,y-r*3.2,r*6.4,r*6.4);
  }
 }
@@ -190,7 +192,7 @@ function drawRose(t){
  const size=Math.min(w*.96,h*.83);
  const step=Math.max(3, size/103), rowStep=step*1.03;
  const cols=Math.floor(size/step), rows=Math.floor(size/rowStep);
- const cx=w/2,cy=h*.56;
+ const cx=w/2,cy=h*.52;
  if(sample.width!==cols||sample.height!==rows){
   sample.width=cols;sample.height=rows;renderer.setSize(cols,rows,false);camera.aspect=cols/rows;camera.updateProjectionMatrix();
  }
@@ -198,12 +200,12 @@ function drawRose(t){
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
  // First reveal the closed bud. Its outer petals unfurl first;
  // then the smaller petals catch up, each with a slight individual delay.
- const reveal=reduce?1:smooth((phase-.15)/.85)*smooth((23.6-phase)/2.4);
- const opening=reduce?1:smooth((phase-1.0)/5.5);
+ const reveal=smooth((phase-.12)/.7)*smooth((23.6-phase)/2.4);
+ const opening=smooth((phase-1.0)/5.5);
  for(const petal of petals){
    const {layer,index}=petal.userData;
    const delay=1.0+layer*.35+(index%3)*.10;
-   const open=reduce?1:smooth((phase-delay)/3.7);
+   const open=smooth((phase-delay)/3.7);
    petal.morphTargetInfluences[0]=1-open;
  }
  // Start slightly sideways to show the bud in profile, then turn
@@ -234,17 +236,22 @@ function drawRose(t){
   }
  }
 }
-function reset(){start=performance.now();previousCode=-1;userAngle=userTilt=0;try{app?.HapticFeedback?.impactOccurred('light')}catch(_){}}
+function reset(){elapsed=0;lastFrame=null;previousCode=-1;userAngle=userTilt=0;try{app?.HapticFeedback?.impactOccurred('light')}catch(_){}}
 document.querySelector('#restart').addEventListener('click',reset);
 new ResizeObserver(resize).observe(sceneEl);resize();
 try { init(); } catch(err) {document.querySelector('#error').hidden=false;console.error(err)}
-let last=0;
+// The user explicitly opens an animated gift; run its full timeline even
+// if Telegram or the OS reports reduced motion. Start the clock only when
+// the first actual frame is painted, so startup/hidden tabs cannot skip the bud.
+document.addEventListener('visibilitychange',()=>{lastFrame=null;});
 function frame(now){
  requestAnimationFrame(frame);
- if(document.hidden||now-last<32)return;last=now;
- const t=(now-start)/1000;
- drawDust(reduce?0:t);updateCode(t);
- if(renderer)drawRose(reduce?8:t);
+ if(document.hidden){lastFrame=null;return;}
+ if(lastFrame!==null&&now-lastFrame<32)return;
+ const dt=lastFrame===null?0:Math.min((now-lastFrame)/1000,.12);
+ lastFrame=now;elapsed+=dt;
+ drawDust(elapsed);updateCode(elapsed);
+ if(renderer)drawRose(elapsed);
 }
 requestAnimationFrame(frame);
 })();
